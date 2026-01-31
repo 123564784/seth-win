@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>戰神賽特II | 專業選房分析網</title>
+    <style>
+        :root {
+            --gold: #FFD700;
+            --dark-gold: #B8860B;
+            --seth-red: #D32F2F;
+            --egypt-blue: #1A237E;
+            --bg-black: #050505;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            background-image: radial-gradient(circle at center, #1a1a2e 0%, #000 100%);
+            color: white;
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        /* 頂部橫幅 */
+        header {
+            background: linear-gradient(to bottom, #222, #000);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 3px solid var(--gold);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .main-title {
+            font-size: 2.5rem;
+            margin: 0;
+            background: linear-gradient(to right, var(--gold), #fff, var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 4px;
+            font-weight: 900;
+        }
+
+        /* 選房區域佈局 */
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        .filter-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255, 215, 0, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border: 1px solid var(--dark-gold);
+        }
+
+        /* 機台格線 */
+        .slot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        /* 核心卡片設計 */
+        .machine-card {
+            background: rgba(30, 30, 30, 0.9);
+            border: 1px solid #444;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            transition: 0.3s;
+        }
+
+        .machine-card:hover {
+            border-color: var(--gold);
+            transform: translateY(-5px);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+        }
+
+        .hot-tag {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: var(--seth-red);
+            color: white;
+            padding: 3px 12px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            z-index: 2;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+
+        .machine-info {
+            padding: 20px;
+        }
+
+        .machine-id {
+            font-size: 1.5rem;
+            color: var(--gold);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* 即時勝率進度條 */
+        .rtp-box {
+            margin: 15px 0;
+        }
+
+        .rtp-text {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .progress-bg {
+            background: #333;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4500, #ffd700);
+            transition: width 1s ease;
+        }
+
+        /* 歷史路單 (簡易版) */
+        .history-dots {
+            display: flex;
+            gap: 5px;
+            margin-top: 15px;
+        }
+
+        .dot {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .big { background: var(--seth-red); color: white; } /* 大獎 */
+        .small { background: #555; color: #ccc; } /* 小獎 */
+
+        .btn-join {
+            width: 100%;
+            background: linear-gradient(to bottom, var(--gold), var(--dark-gold));
+            border: none;
+            padding: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #000;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-join:hover {
+            filter: brightness(1.2);
+        }
+
+        .btn-join:disabled {
+            background: #444;
+            color: #888;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="main-title">戰神賽特 II</div>
+    <div style="color: var(--gold); margin-top: 5px;">🏛️ 全球實時監測選房系統 🏛️</div>
+</header>
+
+<div class="container">
+    <div class="filter-bar">
+        <div>即時總在線: <span id="onlineCount" style="color: var(--gold);">1,284</span></div>
+        <div>JP累計: <span id="jpText" style="color: var(--seth-red); font-weight: bold;">$ 8,452,100</span></div>
+    </div>
+
+    <div class="slot-grid" id="slotGrid">
+        </div>
+</div>
+
+<script>
+    // 模擬後端傳回的機台數據
+    const roomData = [
+        { id: "8001", rtp: 98.5, status: "空閒", history: ['大', '小', '大', '大', '小'], isHot: true },
+        { id: "8002", rtp: 82.1, status: "忙碌", history: ['小', '小', '小', '大', '小'], isHot: false },
+        { id: "8005", rtp: 99.2, status: "空閒", history: ['大', '大', '小', '大', '大'], isHot: true },
+        { id: "8008", rtp: 75.4, status: "空閒", history: ['小', '小', '大', '小', '小'], isHot: false },
+        { id: "8012", rtp: 91.0, status: "空閒", history: ['小', '大', '小', '大', '小'], isHot: true },
+        { id: "8015", rtp: 88.7, status: "忙碌", history: ['大', '小', '小', '小', '大'], isHot: false }
+    ];
+
+    function renderRooms() {
+        const grid = document.getElementById('slotGrid');
+        grid.innerHTML = roomData.map(room => `
+            <div class="machine-card">
+                ${room.isHot ? '<div class="hot-tag">🔥 準備爆分</div>' : ''}
+                <div class="machine-info">
+                    <div class="machine-id">
+                        <span># ${room.id}</span>
+                        <span style="font-size: 0.9rem; color: ${room.status === '空閒' ? '#00ff00' : '#ff4444'}">${room.status}</span>
+                    </div>
+                    
+                    <div class="rtp-box">
+                        <div class="rtp-text">
+                            <span>當前機器熱度 (RTP)</span>
+                            <span style="color: var(--gold)">${room.rtp}%</span>
+                        </div>
+                        <div class="progress-bg">
+                            <div class="progress-bar" style="width: ${room.rtp}%"></div>
+                        </div>
+                    </div>
+
+                    <div style="font-size: 0.8rem; color: #aaa;">近期走勢 (前五局)</div>
+                    <div class="history-dots">
+                        ${room.history.map(h => `<div class="dot ${h === '大' ? 'big' : 'small'}">${h}</div>`).join('')}
+                    </div>
+                </div>
+                <button class="btn-join" ${room.status === '忙碌' ? 'disabled' : ''} onclick="enterRoom('${room.id}')">
+                    ${room.status === '空閒' ? '立即選位' : '有人使用中'}
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function enterRoom(id) {
+        alert("正在為您連線至 " + id + " 號房...");
+        // 這裡可以寫跳轉網址，例如: window.location.href = "https://your-game-link.com?room=" + id;
+    }
+
+    // 模擬動態更新
+    setInterval(() => {
+        const jp = document.getElementById('jpText');
+        let current = parseInt(jp.innerText.replace(/[^0-9]/g, ''));
+        jp.innerText = "$ " + (current + Math.floor(Math.random() * 500)).toLocaleString();
+    }, 2000);
+
+    renderRooms();
+</script>
+
+</body>
+</html>
